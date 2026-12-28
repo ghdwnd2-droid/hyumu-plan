@@ -192,6 +192,7 @@ body.ro #s1,body.ro #s2,body.ro #s4,body.ro details.fold,body.ro .sub,body.ro #s
 body.gate main>*:not(#gate){display:none}
 .pubbar{position:sticky;top:0;z-index:4;background:var(--surface);border:1px solid var(--ink);padding:12px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;font-weight:700}
 .btn.apply{background:var(--blue);color:var(--blue-ink);border-color:var(--blue);font-weight:700;font-size:19px;min-height:54px;padding:0 34px;letter-spacing:.04em}
+.incoming{border:2px solid var(--blue)}
 .pubbar.dirty{background:var(--blue-bg);border-color:var(--blue);border-width:2px}
 #pasteBox{width:100%;font:inherit;font-size:14px;color:inherit;background:var(--surface);border:1px solid var(--line);padding:8px;white-space:pre;overflow:auto}
 .installbox{display:flex;align-items:flex-start;gap:14px;background:var(--surface)}
@@ -233,6 +234,8 @@ body.m.view .savebox{display:none}
     <span id="pubState"></span>
     <div class="row"><button class="btn apply" id="publish">적용하기</button><button class="btn small" id="discard" hidden>고친 것 취소</button></div>
   </div>
+
+  <section class="step incoming" id="incoming" hidden></section>
 
   <div id="mbar" hidden></div>
 
@@ -310,7 +313,25 @@ const API_URL='https://hyumu-plan.ghdwnd2.workers.dev';
 const API=((typeof window!=='undefined'&&window.HYUMU_API)||API_URL).replace(/\/$/,'');
 const LS={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}};
 // 전용 링크: 주소 끝의 #k=... 값이 열쇠입니다. 한 번 열면 이 기기에 저장됩니다. 값은 서버(Cloudflare)에만 있고 이 저장소에는 없습니다.
-const linkKey=()=>(typeof location!=='undefined'&&(location.hash||'').match(/^#k=([\w-]{16,100})$/)||[])[1]||'';
+const hashPart=k=>(typeof location!=='undefined'&&(location.hash||'').match(new RegExp('[#&]'+k+'=([\\w-]+)'))||[])[1]||'';
+const linkKey=()=>{const v=hashPart('k');return v.length>=16&&v.length<=100?v:''};
+// 넣을 근무표: 주소의 in=... 에 담긴 한 달 표. # 뒤의 내용은 서버로 전송되지 않고, 버튼을 눌러야만 표에 들어갑니다.
+function readIncoming(){
+  try{
+    const v=hashPart('in');if(!v||v.length>8000)return null;
+    const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+    if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(o.month)||typeof o.text!=='string'||!o.text.trim())return null;
+    const times={};for(const x of 'ABC')if(o.times&&typeof o.times[x]==='string')times[x]=o.times[x].slice(0,20);
+    return {month:o.month,text:o.text,times,off:Number.isInteger(o.off)&&o.off>=0&&o.off<=31?o.off:null};
+  }catch(e){return null}
+}
+let incoming=readIncoming();
+// 아이폰은 주소에 열쇠를 남겨 둬야 "홈 화면에 추가"한 앱도 바로 열립니다. 다른 기기는 주소에서 지웁니다.
+function tidyUrl(){
+  if(typeof history==='undefined'||!history.replaceState)return;
+  const p=[];if(IOS&&code.length>=16)p.push('k='+code);if(incoming)p.push('in='+hashPart('in'));
+  history.replaceState(null,'',location.pathname+location.search+(p.length?'#'+p.join('&'):''));
+}
 let code=linkKey()||LS.get('hyumu-code'),gate=false,gateMsg='',overwrite=false,netMsg='',pubMsg='';
 const canEdit=()=>!API||!!code;   // 전용 링크로 연 사람은 누구나 고칠 수 있음
 let S, brush='W', selDay=null, saveOk=true, pendingDel=null, recMsg='';
@@ -467,6 +488,7 @@ function render(){
   $('installBox').hidden=!showInstall;$('installBtn').hidden=!installEvt;
   $('installText').textContent=installEvt?'"앱 설치"를 누르면 휴대폰 홈 화면에 아이콘이 생기고, 앱처럼 열립니다.':'아이폰: 전용 링크를 사파리로 연 채로, 아래쪽의 공유 버튼(네모에 화살표)을 누른 뒤 "홈 화면에 추가"를 누르면 홈 화면에 아이콘이 생깁니다.';
   $('xlsxPick').innerHTML=xlsxCands.map((c,i)=>`<div class="row"><button class="btn small" data-xpick="${i}">${esc(c.name)}${c.title?` (${c.title.y}년 ${c.title.m}월)`:''} · ${c.count}명</button></div>`).join('');
+  renderIncoming();
   if(mWho===null)mWho=S.mWho||null;
   if(mWho!=='all'&&!mo.staff.some(s=>s.id===mWho))mWho=mo.staff[0]?mo.staff[0].id:'all';
   const person=M&&mWho!=='all';
@@ -910,6 +932,22 @@ function useSheet(c,say){
   commit();
   (say||(t=>{$('xlsxMsg').textContent=t}))(`"${c.name}" 시트에서 가져왔습니다. `+msg);
 }
+function renderIncoming(){
+  const el=$('incoming');el.hidden=!incoming||!canEdit()||gate;
+  if(el.hidden){el.innerHTML='';return}
+  const [y,m]=ym(incoming.month),names=incoming.text.split('\n').map(l=>l.split('\t')[0]).filter(Boolean);
+  const old=S.months[incoming.month],has=old&&Object.keys(old.cells).length>0;
+  el.innerHTML=`<h2>${y}년 ${m}월 근무표 넣기</h2>
+    <p>${names.length}명의 ${m}월 근무가 준비돼 있습니다: ${esc(names.join(', '))}</p>
+    <p class="${has?'now':'muted'}">${has?`지금 있는 ${m}월 표는 지워지고 이 내용으로 바뀝니다.`:`${m}월 표에만 들어가고, 다른 달은 그대로입니다.`}</p>
+    <div class="row"><button class="btn apply" id="incomingOk">${m}월 표에 넣고 적용하기</button><button class="btn small" id="incomingNo">넣지 않기</button></div>`;
+}
+async function applyIncoming(){
+  const c=incoming;incoming=null;tidyUrl();
+  S.cur=c.month;ensureMonth(S.cur);selDay=null;mDay=null;
+  useSheet({...c,name:''},()=>{});
+  return API?publish():undefined;
+}
 async function boot(){
   LS.set('hyumu-admin','');   // 예전에 저장해 둔 관리자 번호 지우기
   S=load();ensureMonth(S.cur);
@@ -917,8 +955,7 @@ async function boot(){
   if(!code){gate=true;return render()}
   const fresh=!LS.get(KEY);
   LS.set('hyumu-code',code);
-  // 아이폰은 주소에 열쇠를 남겨 둬야 "홈 화면에 추가"한 앱도 바로 열립니다. 다른 기기는 주소에서 지웁니다.
-  if(typeof history!=='undefined'&&history.replaceState)history.replaceState(null,'',location.pathname+location.search+(IOS&&code.length>=16?'#k='+code:''));
+  tidyUrl();
   if(fresh)netMsg='근무표를 불러오는 중입니다.';
   render();await pull();
 }
@@ -956,6 +993,8 @@ document.addEventListener('click',e=>{
   if(t.id==='mdayClose'){mDay=null;return render()}
   if(!canEdit()&&!(t.id==='prev'||t.id==='next'||t.id==='saveDoc'||'who' in d||'c' in d||'d' in d))return;
   if(t.id==='publish')return publish();
+  if(t.id==='incomingOk')return applyIncoming();
+  if(t.id==='incomingNo'){incoming=null;tidyUrl();return render()}
   if(t.id==='discard'){S.dirty=false;overwrite=false;pubMsg='';save();return pull()}
   if(!('del' in d)&&t.id!=='reset')pendingDel=null;
   if(t.id==='prev'||t.id==='next'){S.cur=shift(S.cur,t.id==='prev'?-1:1);ensureMonth(S.cur);selDay=null;mDay=null;pickMin=null;openCal=null;return commitView()}
@@ -1045,7 +1084,7 @@ document.addEventListener('change',e=>{
 boot();
 if(typeof window!=='undefined'){
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
-  window.addEventListener('hashchange',()=>{if(linkKey()&&linkKey()!==code)location.reload()});
+  window.addEventListener('hashchange',()=>{if(linkKey()&&linkKey()!==code||hashPart('in'))location.reload()});
   window.addEventListener('appinstalled',()=>{installEvt=null;render()});
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
   window.addEventListener('resize',()=>{if(isMobile()!==lastMobile||gridPer(nDays(S.cur)).per!==lastPer)render()});
