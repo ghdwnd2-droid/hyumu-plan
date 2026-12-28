@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>전용 링크 만들기</title>
+<style>
+:root{--bg:#f3f2f0;--surface:#fff;--ink:#15161a;--muted:#66686e;--line:#d8d7d3;--blue:#1657d9}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#15161a;--surface:#1f2126;--ink:#f1f0ee;--muted:#a9abb1;--line:#3a3c43;--blue:#4a83f0}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif}
+main{max-width:560px;margin:0 auto;padding:28px 16px 60px;display:flex;flex-direction:column;gap:16px}
+h1{font-size:25px;margin:0} p{margin:0} .muted{color:var(--muted);font-size:15px}
+section{background:var(--surface);border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:12px}
+h2{font-size:18px;margin:0}
+button,a.btn{display:block;width:100%;min-height:54px;padding:12px;border:0;background:var(--blue);color:#fff;font:inherit;font-weight:700;text-align:center;text-decoration:none;cursor:pointer}
+button.line{background:none;color:var(--ink);border:1px solid var(--line)}
+#msg{min-height:1.6em;font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <h1>전용 링크 만들기</h1>
+  <p class="muted">이 휴대폰 안에서만 만들어지고 어디로도 보내지 않습니다. 값은 화면에 보이지 않게 복사만 됩니다.</p>
+  <section>
+    <h2>1. 열쇠를 서버에 넣기</h2>
+    <p>"열쇠 복사"를 누르고, Cloudflare의 STORE_CODE와 ADMIN_CODE 값에 똑같이 붙여 넣습니다.</p>
+    <button id="copyKey">열쇠 복사</button>
+  </section>
+  <section>
+    <h2>2. 전용 링크 열고 보내기</h2>
+    <p>서버에 넣은 뒤 이 휴대폰에서 한 번 열고, 함께 쓸 사람에게 링크를 보냅니다.</p>
+    <a class="btn" id="open">전용 링크 열기</a>
+    <button id="copyLink">전용 링크 복사</button>
+  </section>
+  <p id="msg" aria-live="polite"></p>
+  <button class="line" id="again">새 열쇠로 다시 만들기</button>
+</main>
+<script>
+const K='hyumu-newkey',$=id=>document.getElementById(id);
+const make=()=>btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(24)))).replace(/\+/g,'-').replace(/\//g,'_');
+let key='';try{key=localStorage.getItem(K)||''}catch(e){}
+const url=()=>new URL('./',location.href.split('#')[0]).href+'#k='+key;
+function set(k){key=k;try{localStorage.setItem(K,k)}catch(e){}$('open').href=url()}
+set(/^[\w-]{32}$/.test(key)?key:make());
+async function copy(t,m){try{await navigator.clipboard.writeText(t);$('msg').textContent=m}catch(e){$('msg').textContent='복사하지 못했습니다. 사파리나 크롬으로 열어 다시 눌러 주세요.'}}
+$('copyKey').onclick=()=>copy(key,'열쇠를 복사했습니다.');
+$('copyLink').onclick=()=>copy(url(),'전용 링크를 복사했습니다.');
+let ask=false;
+$('again').onclick=()=>{if(!ask){ask=true;$('again').textContent='한 번 더 누르면 새로 만듭니다';return}ask=false;$('again').textContent='새 열쇠로 다시 만들기';set(make());$('msg').textContent='새로 만들었습니다. 1번부터 다시 해 주세요.'};
+</script>
+</body>
+</html>
