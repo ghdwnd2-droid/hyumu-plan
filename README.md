@@ -7,7 +7,7 @@
 | 파일 | 하는 일 |
 |---|---|
 | `index.html` | 페이지 전체 (GitHub Pages로 배포) |
-| `worker/worker.js` | Cloudflare 서버. 전용 링크 확인, 근무표 저장·불러오기, 도우미(AI) 답변 |
+| `worker/worker.js` | Cloudflare 서버. 전용 링크 확인, 근무표 저장·불러오기 |
 | `link.html` | 전용 링크를 새로 만드는 화면 |
 | `docs/사용법.txt` | 사용법 |
 
@@ -19,7 +19,7 @@
 - 열쇠는 이 저장소에 적지 않습니다.
 - 직원 이름과 근무표는 코드(이 저장소)에 없고 Cloudflare 저장소(KV)에만 있습니다.
 - 맞지 않는 열쇠로 10번 열면 한 시간 동안 막힙니다.
-- 도우미는 하루 200번까지 답합니다(`CHAT_DAILY_LIMIT`으로 변경).
+- AI나 유료 API는 쓰지 않습니다. 추천 근무표는 페이지 안에서 계산합니다.
 
 ## Cloudflare 설정값
 
@@ -27,10 +27,7 @@
 |---|---|---|
 | KV 연결 | `DB` | 새로 만든 KV 저장소 |
 | 비밀 변수 | `STORE_CODE` | 전용 링크의 열쇠 (`link.html`에서 만든 긴 글자) |
-| 비밀 변수 | `ANTHROPIC_API_KEY` | Claude API 키 |
 | 변수(선택) | `ALLOW_ORIGIN` | `https://ghdwnd2-droid.github.io` |
-| 변수(선택) | `CHAT_DAILY_LIMIT` | 기본 200 |
-| 변수(선택) | `MODEL` | 기본 `claude-haiku-5-5` |
 
 서버 주소가 나오면 `index.html`의 `const API_URL='';` 따옴표 안에 넣습니다.
 비워 두면 서버 없이, 기기에만 저장하는 방식으로 동작합니다.

@@ -196,47 +196,11 @@ body.gate main>*:not(#gate){display:none}
 #pasteBox{width:100%;font:inherit;font-size:14px;color:inherit;background:var(--surface);border:1px solid var(--line);padding:8px;white-space:pre;overflow:auto}
 .installbox{display:flex;align-items:flex-start;gap:14px;background:var(--surface)}
 .installbox img{flex:none;border:1px solid var(--line)}
-main{padding-bottom:210px}
-#chatOpen.mini .bubble{display:none}
-#chatOpen{position:fixed;right:10px;bottom:8px;z-index:5;display:flex;align-items:flex-end;gap:2px;background:none;border:0;padding:0;font:inherit;color:var(--ink)}
-#chatOpen img{width:124px;height:auto;pointer-events:none;filter:drop-shadow(0 3px 5px rgba(0,0,0,.28))}
-.bubble{position:relative;background:var(--surface);border:1.5px solid var(--ink);border-radius:18px;padding:10px 16px;font-weight:700;font-size:16px;line-height:1.4;margin-bottom:62px;text-align:left;box-shadow:0 3px 10px rgba(0,0,0,.18)}
-.bubble::after{content:"";position:absolute;right:-8px;bottom:14px;width:13px;height:13px;background:var(--surface);border-right:1.5px solid var(--ink);border-bottom:1.5px solid var(--ink);transform:rotate(-45deg)}
-#chatOpen:hover .bubble,#chatOpen:focus-visible .bubble{background:var(--accent);color:var(--accent-ink)}
-#chatOpen:hover .bubble::after,#chatOpen:focus-visible .bubble::after{background:var(--accent)}
-.chathead strong{display:flex;align-items:center;gap:8px}
-.chathead img{width:38px;height:38px;object-fit:contain}
-.chathead strong img+img{margin-left:-14px}
-.arow{display:flex;align-items:flex-start;gap:6px;align-self:flex-start;max-width:96%}
-.arow .msg{max-width:none}
-.av{display:flex;flex:none;padding-top:2px}
-.av img{width:30px;height:30px;object-fit:contain}
-.av img+img{margin-left:-12px}
-.chg{margin-left:54px}
-.hello{display:flex;align-items:flex-end;gap:6px}
-.hello{flex-direction:column;align-items:flex-start}
-.hello img{width:150px;height:auto;flex:none}
-.hello .msg{max-width:none}
-#chatBox{position:fixed;right:16px;bottom:16px;z-index:6;width:min(390px,calc(100vw - 32px));height:min(560px,calc(100% - 32px));display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--ink);box-shadow:0 8px 28px rgba(0,0,0,.3)}
-.chathead{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--ink);font-family:var(--display);font-size:18px}
-#chatLog{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--bg)}
-.msg{max-width:88%;padding:10px 14px;font-size:16px;line-height:1.6;overflow-wrap:anywhere}
-.msg.a{align-self:flex-start;background:var(--surface);border:1px solid var(--line)}
-.msg.u{align-self:flex-end;background:var(--accent);color:var(--accent-ink)}
-.qs{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
-.qs .btn{text-align:left;background:var(--surface)}
-.chg{display:flex;flex-direction:column;gap:8px;align-self:flex-start;max-width:92%;background:var(--surface);border:1px solid var(--ink);padding:10px 12px}
-.chg ul{margin:0;padding-left:1.1em;display:flex;flex-direction:column;gap:3px;font-size:15px}
-.chg b{font-weight:700}
-.chatin{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line)}
-.chatin input{flex:1;min-width:0;min-height:48px}
 body.m .savebox{order:5}
 body.m.view .savebox{display:none}
 @media (max-width:1000px){.savebox{position:static;align-items:center;text-align:center}}
 @media (max-width:560px){
-  #chatOpen{right:6px;bottom:6px} #chatOpen img{width:84px} .bubble{font-size:14px;padding:8px 12px;margin-bottom:34px}
-  .installbox{margin-right:0}
-  h1{font-size:25px;order:-1;width:100%} .step{padding:16px 12px} main{padding:20px 16px 110px}
+  h1{font-size:25px;order:-1;width:100%} .step{padding:16px 12px} main{padding:20px 16px 48px}
   .blk .name{font-size:13px} td.c button{font-size:15px} td.c.L button{font-size:10px}
   .btn.big{width:100%}
   .savebox{position:static;align-items:stretch;max-width:none;width:100%;text-align:center}
@@ -329,13 +293,6 @@ body.m.view .savebox{display:none}
   </div>
 </main>
 
-<button id="chatOpen" hidden aria-label="몽이와 초롱이에게 물어보기"><span class="bubble">궁금한 건<br>몽이·초롱이에게 물어보세요</span><img src="helper.png" alt="" width="124"></button>
-<section id="chatBox" hidden aria-label="도우미 몽이와 초롱이">
-  <div class="chathead"><strong><img src="mong-face.png" alt="" width="38" height="38"><img src="chorong-face.png" alt="" width="38" height="38">몽이 · 초롱이</strong><span class="row"><button class="btn small" id="chatXlsx" hidden>엑셀 올리기</button><button class="btn small" id="chatClose">닫기</button></span></div>
-  <div id="chatLog" aria-live="polite"></div>
-  <div class="chatin"><input type="text" id="chatIn" maxlength="300" placeholder="궁금한 것을 적어 주세요" aria-label="도우미에게 물어볼 내용"><button class="btn primary" id="chatSend">보내기</button></div>
-</section>
-
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const KEY='hyumu-plan-v1';
@@ -354,7 +311,7 @@ const API=((typeof window!=='undefined'&&window.HYUMU_API)||API_URL).replace(/\/
 const LS={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}};
 // 전용 링크: 주소 끝의 #k=... 값이 열쇠입니다. 한 번 열면 이 기기에 저장됩니다. 값은 서버(Cloudflare)에만 있고 이 저장소에는 없습니다.
 const linkKey=()=>(typeof location!=='undefined'&&(location.hash||'').match(/^#k=([\w-]{16,100})$/)||[])[1]||'';
-let code=linkKey()||LS.get('hyumu-code'),gate=false,gateMsg='',overwrite=false,netMsg='',pubMsg='',chat=[],chatOpen=false,chatBusy=false;
+let code=linkKey()||LS.get('hyumu-code'),gate=false,gateMsg='',overwrite=false,netMsg='',pubMsg='';
 const canEdit=()=>!API||!!code;   // 전용 링크로 연 사람은 누구나 고칠 수 있음
 let S, brush='W', selDay=null, saveOk=true, pendingDel=null, recMsg='';
 
@@ -652,7 +609,6 @@ function render(){
   $('saveinfo').textContent=API?'':saveOk
     ?'입력한 내용은 이 기기의 이 브라우저에만 저장됩니다.'
     :'이 브라우저에서는 저장이 막혀 있어 창을 닫으면 입력한 내용이 사라집니다.';
-  renderChat();
 }
 
 function commit(){if(API&&code){S.dirty=true;overwrite=false}save();render()}
@@ -865,61 +821,6 @@ async function publish(){
   }catch(e){pubMsg=e.code==='wrong_code'?'전용 링크가 바뀌어 적용하지 못했습니다. 새 전용 링크를 눌러 다시 열어 주세요.':'적용하지 못했습니다. 잠시 뒤 다시 눌러 주세요.'}
   render();
 }
-function chatCtx(){
-  const k=S.cur,m=S.months[k],[y,mm]=ym(k),r=check(k),st=S.set;
-  return [`보고 있는 달: ${y}년 ${mm}월`,`사용자: ${canEdit()?'수정 가능':'보기 전용'}`,`기기: ${isMobile()?'휴대폰':'PC'}`,
-    `이 달 휴무 목표: ${m.off}일`,`직원: ${m.staff.map(s=>s.name+(s.manual?'(자동 추천 제외)':'')).join(', ')}`,
-    `규칙: 하루 최소 출근 ${st.min}명, A 시차 ${st.a}명, B 시차 ${st.b}명, 연속 근무 최대 ${st.max}일`,
-    `규칙 위반 ${r.bad.length}건`+(r.bad.length?': '+r.bad.slice(0,15).join(' / '):''),
-    r.note.length?'참고: '+r.note.join(' / ').slice(0,600):''].filter(Boolean).join('\n');
-}
-async function sendChat(text){
-  text=(text||'').trim();if(!text||chatBusy)return;
-  chat.push({role:'user',content:text});chatBusy=true;renderChat();
-  try{
-    const j=await api('/chat',{messages:chat.slice(-12).map(c=>({role:c.role,content:c.content})),context:chatCtx(),table:canEdit()?tableText():undefined});
-    const p=Array.isArray(j.changes)?planChanges(j.changes):null;
-    if(p&&p.list.length)chat.push({role:'assistant',content:j.reply||'아래처럼 바꿀까요?',chg:p.list,miss:p.miss,state:'ask',month:S.cur});
-    else chat.push({role:'assistant',content:(j.reply||'답을 받지 못했습니다. 다시 물어봐 주세요.')+(p&&p.miss.length?'\n(표에서 찾지 못한 이름: '+p.miss.join(', ')+')':'')});
-  }catch(e){
-    chat.push({role:'assistant',content:e.code==='limit'?'오늘은 도우미 사용 횟수를 다 썼습니다. 내일 다시 물어봐 주세요.':'지금은 답을 드리지 못했습니다. 잠시 뒤 다시 물어봐 주세요.'});
-  }
-  chatBusy=false;renderChat();
-}
-function tableText(){
-  const k=S.cur,m=S.months[k],n=nDays(k),[y,mm]=ym(k);
-  return `${y}년 ${mm}월 (1일은 ${DOW[dow(k,1)]}요일, ${n}일까지). 적히지 않은 날은 빈칸(정상 근무)입니다.\n`+
-    m.staff.map(s=>{const a=[];for(let d=1;d<=n;d++){const v=m.cells[s.id+'|'+d];if(v)a.push(d+'='+v)}return s.name+(s.manual?'(자동 추천 제외)':'')+': '+(a.join(' ')||'(모두 빈칸)')}).join('\n');
-}
-function planChanges(arr){
-  const m=mo(),n=nDays(S.cur),norm=x=>String(x||'').replace(/\s+/g,''),list=[],miss=[];
-  arr.slice(0,60).forEach(c=>{
-    const st=m.staff.find(s=>norm(s.name)===norm(c.name)),d=Math.round(Number(c.day));
-    if(!st){if(c.name&&!miss.includes(c.name))miss.push(String(c.name));return}
-    if(!(d>=1&&d<=n))return;
-    let to=String(c.value==null?'':c.value).trim().slice(0,5);if(/^[dabc]$/i.test(to))to=to.toUpperCase();
-    const key=st.id+'|'+d,from=m.cells[key]||'';
-    if(from!==to)list.push({key,name:st.name,day:d,from,to});
-  });
-  return {list,miss};
-}
-function chgHtml(c,i){
-  const lab=v=>v===''?'정상 근무':v;
-  const items=c.chg.map(x=>`<li><b>${esc(x.name)} ${x.day}일</b>: ${esc(lab(x.from))} → <b>${esc(lab(x.to))}</b></li>`).join('');
-  const foot=c.state==='ask'?`<div class="row"><button class="btn primary" data-chg="${i}:apply">바꾸기</button><button class="btn small" data-chg="${i}:cancel">취소</button></div>`
-    :c.state==='done'?`<span class="muted">표를 바꿨습니다. 맨 위 "적용하기"를 눌러야 다른 휴대폰에도 나옵니다.</span><div class="row"><button class="btn small" data-chg="${i}:undo">되돌리기</button></div>`
-    :c.state==='undone'?'<span class="muted">되돌렸습니다.</span>':'<span class="muted">바꾸지 않았습니다.</span>';
-  return `<div class="chg"><ul>${items}</ul>${c.miss&&c.miss.length?`<span class="muted">표에서 찾지 못한 이름: ${esc(c.miss.join(', '))}</span>`:''}${foot}</div>`;
-}
-function doChange(i,act){
-  const c=chat[i];if(!c||!c.chg||!canEdit())return;
-  const m=S.months[c.month];if(!m)return;
-  if(!m.wish)m.wish={};if(!m.gen)m.gen={};
-  const setv=(key,v)=>{if(v)m.cells[key]=v;else delete m.cells[key];delete m.wish[key];delete m.gen[key]};
-  if(act==='apply'&&c.state==='ask'){c.chg.forEach(x=>setv(x.key,x.to));c.state='done';recMsg='';commit()}
-  else if(act==='undo'&&c.state==='done'){c.chg.forEach(x=>setv(x.key,x.from));c.state='undone';commit()}
-  else if(act==='cancel'&&c.state==='ask'){c.state='cancel';renderChat()}
-}
 // ---- 엑셀 파일 읽기
 async function readXlsx(file){
   const zip=await JSZip.loadAsync(await file.arrayBuffer());
@@ -982,7 +883,7 @@ function sheetTable(sh){
   return null;
 }
 async function loadXlsx(file){
-  const say=t=>{$('xlsxMsg').textContent=t;if(chatOpen){chat.push({role:'assistant',content:t});renderChat()}};
+  const say=t=>{$('xlsxMsg').textContent=t};
   xlsxCands=[];
   if(!file)return;
   if(typeof JSZip==='undefined')return say('파일을 읽는 기능을 불러오지 못했습니다. 새로고침한 뒤 다시 해 주세요.');
@@ -1008,18 +909,6 @@ function useSheet(c,say){
   for(let d=1;d<=n;d++)if(m.staff.every(s=>m.cells[s.id+'|'+d]==='D'))m.closed=[...new Set([...m.closed,d])];
   commit();
   (say||(t=>{$('xlsxMsg').textContent=t}))(`"${c.name}" 시트에서 가져왔습니다. `+msg);
-}
-const AV='<span class="av" aria-hidden="true"><img src="mong-face.png" alt=""><img src="chorong-face.png" alt=""></span>';
-function renderChat(){
-  const on=!!API&&!!code&&!gate;
-  $('chatOpen').hidden=!on||chatOpen;$('chatBox').hidden=!on||!chatOpen;$('chatXlsx').hidden=!canEdit();
-  if(!on||!chatOpen)return;
-  const qs=['근무표는 어떻게 짜요?','빨간 글이 떴어요. 어떻게 고쳐요?','희망 휴무는 어떻게 넣어요?'];
-  $('chatLog').innerHTML=`<div class="hello"><img src="helper.png" alt="" width="150"><div class="msg a">안녕하세요. 휴무계획표 도우미 몽이와 초롱이예요.<br>쓰는 방법이 헷갈리거나 표에 빨간 글이 뜰 때 물어보세요.<br>저희는 AI라서 틀릴 수도 있습니다.</div></div>`+
-    (chat.length?'':`<div class="qs">${qs.map(q=>`<button class="btn small" data-q="${q}">${q}</button>`).join('')}</div>`)+
-    chat.map((c,i)=>(c.role==='user'?`<div class="msg u">${esc(c.content).replace(/\n/g,'<br>')}</div>`:`<div class="arow">${AV}<div class="msg a">${esc(c.content).replace(/\n/g,'<br>')}</div></div>`)+(c.chg?chgHtml(c,i):'')).join('')+
-    (chatBusy?`<div class="arow">${AV}<div class="msg a">답을 쓰는 중입니다.</div></div>`:'');
-  $('chatLog').scrollTop=$('chatLog').scrollHeight;
 }
 async function boot(){
   LS.set('hyumu-admin','');   // 예전에 저장해 둔 관리자 번호 지우기
@@ -1065,9 +954,6 @@ document.addEventListener('click',e=>{
   if(t.id==='installBtn'){if(installEvt){const ev=installEvt;installEvt=null;ev.prompt();if(ev.userChoice)ev.userChoice.then(()=>render(),()=>render())}return render()}
   if(t.id==='installHide'){LS.set('hyumu-noinstall','1');return render()}
   if(t.id==='mdayClose'){mDay=null;return render()}
-  if(t.id==='chatOpen'||t.id==='chatClose'){chatOpen=t.id==='chatOpen';return renderChat()}
-  if(t.id==='chatSend'){const v=$('chatIn').value;$('chatIn').value='';return sendChat(v)}
-  if('q' in d)return sendChat(d.q);
   if(!canEdit()&&!(t.id==='prev'||t.id==='next'||t.id==='saveDoc'||'who' in d||'c' in d||'d' in d))return;
   if(t.id==='publish')return publish();
   if(t.id==='discard'){S.dirty=false;overwrite=false;pubMsg='';save();return pull()}
@@ -1078,9 +964,8 @@ document.addEventListener('click',e=>{
   if((!canEdit()||isMobile()&&mMode==='view')&&('c' in d||'d' in d)){mDay=Number('c' in d?d.c.split('|')[1]:d.d);return render()}
   if('b' in d){brush=d.b;return render()}
   if(t.id==='saveDoc'){saveDoc();return}
-  if(t.id==='xlsxBtn'||t.id==='chatXlsx'){$('xlsxFile').value='';$('xlsxFile').click();return}
+  if(t.id==='xlsxBtn'){$('xlsxFile').value='';$('xlsxFile').click();return}
   if('xpick' in d){const c=xlsxCands[Number(d.xpick)];if(c)useSheet(c);return}
-  if('chg' in d){const [i,act]=d.chg.split(':');return doChange(Number(i),act)}
   if(t.id==='pasteApply'){const msg=importPaste($('pasteBox').value);commit();$('pasteMsg').textContent=msg;return}
   if(t.id==='recommend'){recommend();return commit()}
   if(t.id==='clearRec'){clearRec(m);recMsg='추천으로 채운 칸을 지웠습니다.';return commit()}
@@ -1159,15 +1044,10 @@ document.addEventListener('change',e=>{
 
 boot();
 if(typeof window!=='undefined'){
-  // 휴대폰에서는 말풍선이 아래쪽 버튼을 가리지 않도록, 잠시 보여 준 뒤 강아지들만 남깁니다.
-  const shrink=()=>{if(isMobile())$('chatOpen').classList.add('mini')};
-  setTimeout(shrink,6000);
-  window.addEventListener('scroll',shrink,{passive:true,once:true});
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
   window.addEventListener('hashchange',()=>{if(linkKey()&&linkKey()!==code)location.reload()});
   window.addEventListener('appinstalled',()=>{installEvt=null;render()});
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-  document.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing)return;const b={chatIn:'chatSend'}[e.target.id];if(b){e.preventDefault();$(b).click()}});
   window.addEventListener('resize',()=>{if(isMobile()!==lastMobile||gridPer(nDays(S.cur)).per!==lastPer)render()});
   window.addEventListener('load',()=>{if(gridPer(nDays(S.cur)).per!==lastPer)render()});
 }
