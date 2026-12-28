@@ -225,8 +225,9 @@ body.m.view .savebox{display:none}
   </header>
 
   <section class="step" id="gate" hidden>
-    <h2>전용 링크로 열어 주세요</h2>
-    <p class="help">받아 두신 전용 링크를 한 번 누르면, 이 기기에서는 다음부터 바로 열립니다. 번호를 넣을 필요가 없습니다.</p>
+    <h2 id="gateTitle">전용 링크로 열어 주세요</h2>
+    <p class="help" id="gateHelp">받아 두신 전용 링크를 한 번 누르면, 이 기기에서는 다음부터 바로 열립니다. 번호를 넣을 필요가 없습니다.</p>
+    <div class="row" id="oldCode" hidden><input type="text" inputmode="numeric" id="oldCodeIn" maxlength="4" autocomplete="off" aria-label="예전 매장 코드 4자리"><button class="btn primary" id="oldCodeOk">확인</button></div>
     <p class="now" id="gateMsg"></p>
   </section>
   <div class="card" id="netmsg" hidden></div>
@@ -290,6 +291,9 @@ body.m.view .savebox{display:none}
   <details class="fold"><summary>규칙</summary><div class="rows" id="rules"></div></details>
 
   <p class="muted" id="saveinfo"></p>
+  <div class="card installbox" id="shareBox" hidden>
+    <div class="rows"><strong>함께 볼 사람에게 보내기</strong><span class="muted">전용 링크를 받은 사람은 번호 없이 바로 보고 고칠 수 있습니다. 함께 쓸 사람에게만 보내세요.</span><div class="row"><button class="btn primary" id="shareBtn">전용 링크 보내기</button><span class="now" id="shareMsg"></span></div></div>
+  </div>
   <div class="card installbox" id="installBox" hidden>
     <img src="icon-192.png" alt="" width="56" height="56">
     <div class="rows"><strong>앱처럼 쓰기</strong><span class="muted" id="installText"></span><div class="row"><button class="btn primary" id="installBtn" hidden>앱 설치</button><button class="btn small" id="installHide">다시 보지 않기</button></div></div>
@@ -312,14 +316,35 @@ const DOW=['일','월','화','수','목','금','토'];
 const API_URL='https://hyumu-plan.ghdwnd2.workers.dev';
 const API=((typeof window!=='undefined'&&window.HYUMU_API)||API_URL).replace(/\/$/,'');
 const LS={get(k){try{return localStorage.getItem(k)||''}catch(e){return ''}},set(k,v){try{if(v)localStorage.setItem(k,v);else localStorage.removeItem(k)}catch(e){}}};
-// 전용 링크: 주소 끝의 #k=... 값이 열쇠입니다. 한 번 열면 이 기기에 저장됩니다. 값은 서버(Cloudflare)에만 있고 이 저장소에는 없습니다.
+// 전용 링크: 주소 끝의 #k=... 에 서버가 확인하는 값 두 개(매장 코드, 관리자 번호)가 함께 들어 있습니다.
+// 한 번 열면 이 기기에 저장되어 번호를 넣을 일이 없습니다. 실제 값은 서버와 쓰는 사람의 기기에만 있고 이 저장소에는 없습니다.
+const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64=v=>Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+const packKey=()=>b64(new TextEncoder().encode(code+'\n'+admin));
 const hashPart=k=>(typeof location!=='undefined'&&(location.hash||'').match(new RegExp('[#&]'+k+'=([\\w-]+)'))||[])[1]||'';
-const linkKey=()=>{const v=hashPart('k');return v.length>=16&&v.length<=100?v:''};
+function linkKey(){
+  try{const p=new TextDecoder().decode(unb64(hashPart('k'))).split('\n');return p.length===2&&/^\d{4}$/.test(p[0])&&p[1]&&p[1].length<=40?p:null}catch(e){return null}
+}
+// 시작 링크: #start=... 는 서버의 근무표에 잠가 둔 초대(invite)를 푸는 열쇠입니다. 링크만으로는 아무 번호도 알 수 없습니다.
+let start=/^[\w-]{22,64}$/.test(hashPart('start'))?hashPart('start'):'';
+const startKey=async t=>crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t)),'AES-GCM',false,['encrypt','decrypt']);
+async function makeInvite(t,days){
+  const iv=crypto.getRandomValues(new Uint8Array(12)),ct=await crypto.subtle.encrypt({name:'AES-GCM',iv},await startKey(t),new TextEncoder().encode(admin));
+  S.invite={iv:b64(iv),ct:b64(new Uint8Array(ct)),until:Date.now()+days*864e5};
+}
+async function openInvite(){
+  const v=S.invite;if(!start||admin)return;
+  try{
+    if(!v||v.until<Date.now())throw 0;
+    admin=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:unb64(v.iv)},await startKey(start),unb64(v.ct)));
+    LS.set('hyumu-admin',admin);
+  }catch(e){netMsg='시작 링크가 맞지 않거나 기간이 지났습니다. 지금은 보기만 됩니다.'}
+}
 // 넣을 근무표: 주소의 in=... 에 담긴 한 달 표. # 뒤의 내용은 서버로 전송되지 않고, 버튼을 눌러야만 표에 들어갑니다.
 function readIncoming(){
   try{
     const v=hashPart('in');if(!v||v.length>8000)return null;
-    const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
+    const o=JSON.parse(new TextDecoder().decode(unb64(v)));
     if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(o.month)||typeof o.text!=='string'||!o.text.trim())return null;
     const times={};for(const x of 'ABC')if(o.times&&typeof o.times[x]==='string')times[x]=o.times[x].slice(0,20);
     return {month:o.month,text:o.text,times,off:Number.isInteger(o.off)&&o.off>=0&&o.off<=31?o.off:null};
@@ -329,11 +354,11 @@ let incoming=readIncoming();
 // 아이폰은 주소에 열쇠를 남겨 둬야 "홈 화면에 추가"한 앱도 바로 열립니다. 다른 기기는 주소에서 지웁니다.
 function tidyUrl(){
   if(typeof history==='undefined'||!history.replaceState)return;
-  const p=[];if(IOS&&code.length>=16)p.push('k='+code);if(incoming)p.push('in='+hashPart('in'));
+  const p=[];if(IOS&&code&&admin)p.push('k='+packKey());else if(start&&!(code&&admin))p.push('start='+start);if(incoming)p.push('in='+hashPart('in'));
   history.replaceState(null,'',location.pathname+location.search+(p.length?'#'+p.join('&'):''));
 }
-let code=linkKey()||LS.get('hyumu-code'),gate=false,gateMsg='',overwrite=false,netMsg='',pubMsg='';
-const canEdit=()=>!API||!!code;   // 전용 링크로 연 사람은 누구나 고칠 수 있음
+let code=(linkKey()||[LS.get('hyumu-code')])[0],admin=(linkKey()||['',LS.get('hyumu-admin')])[1],gate=false,gateMsg='',overwrite=false,netMsg='',pubMsg='';
+const canEdit=()=>!API||!!(code&&admin);   // 전용 링크로 연 기기에서는 바로 고칠 수 있음
 let S, brush='W', selDay=null, saveOk=true, pendingDel=null, recMsg='';
 
 const $=id=>document.getElementById(id);
@@ -478,9 +503,9 @@ function render(){
   const ro=!canEdit();
   if(ro)mMode='view';
   if(document.body)document.body.className=[M?'m '+mMode:'',ro?'ro':'',gate?'gate':''].join(' ').trim();
-  $('gate').hidden=!gate;$('gateMsg').textContent=gateMsg;
+  $('gate').hidden=!gate;$('oldCode').hidden=!start;$('gateTitle').textContent=start?'근무표 처음 열기':'전용 링크로 열어 주세요';$('gateHelp').hidden=!!start;$('shareBox').hidden=!API||!canEdit()||gate;$('gateMsg').textContent=gateMsg;
   $('netmsg').hidden=!netMsg;$('netmsg').textContent=netMsg;
-  $('pubbar').hidden=!(API&&code)||gate;$('discard').hidden=!S.dirty;$('pubbar').className='pubbar'+(S.dirty?' dirty':'');
+  $('pubbar').hidden=!API||!canEdit()||gate;$('discard').hidden=!S.dirty;$('pubbar').className='pubbar'+(S.dirty?' dirty':'');
   $('pubState').textContent=(S.dirty?'아직 적용하지 않은 변경이 있습니다. "적용하기"를 눌러야 다른 휴대폰에도 나옵니다.':'고친 뒤 "적용하기"를 누르면 다른 휴대폰에도 나옵니다.')+(pubMsg?' '+pubMsg:'');
   const standalone=typeof window!=='undefined'&&((window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone===true);
   const ua=typeof navigator!=='undefined'?navigator.userAgent:'',ios=/iPhone|iPad|iPod/.test(ua);
@@ -633,7 +658,7 @@ function render(){
     :'이 브라우저에서는 저장이 막혀 있어 창을 닫으면 입력한 내용이 사라집니다.';
 }
 
-function commit(){if(API&&code){S.dirty=true;overwrite=false}save();render()}
+function commit(){if(API&&canEdit()){S.dirty=true;overwrite=false}save();render()}
 function commitView(){save();render()}
 function mo(){return S.months[S.cur]}
 function setClosed(m,d,on){
@@ -801,9 +826,8 @@ async function saveDoc(){
     say('저장했습니다. 내려받기(다운로드) 폴더를 확인해 주세요.');
   }catch(e){say('이 화면에서는 저장할 수 없습니다.')}
 }
-// admin: 예전 서버 코드와도 맞도록 열쇠를 그대로 함께 보냅니다. 새 서버 코드는 이 값을 보지 않습니다.
 async function api(path,body){
-  const r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,admin:code,...body})});
+  const r=await fetch(API+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code,admin,...body})});
   let j={};try{j=await r.json()}catch(e){}
   if(!r.ok)throw Object.assign(new Error(j.error||'error'),{code:j.error||'error'});
   return j;
@@ -820,11 +844,22 @@ async function pull(){
     const j=await api('/load',{});
     netMsg='';
     if(!S.dirty&&!applyServer(j.data))netMsg='아직 올라온 근무표가 없습니다.';
+    if(start){if(j.data&&j.data.invite)S.invite=j.data.invite;await openInvite();if(admin)start='';tidyUrl()}
   }catch(e){
-    if(e.code==='wrong_code'){code='';LS.set('hyumu-code','');gate=true;gateMsg='이 링크는 더 이상 쓰지 않습니다. 새 전용 링크를 눌러 주세요.'}
+    if(e.code==='wrong_code'){code='';admin='';LS.set('hyumu-code','');LS.set('hyumu-admin','');gate=true;gateMsg=start?'매장 코드가 맞지 않습니다. 다시 확인해 주세요.':'이 링크는 더 이상 쓰지 않습니다. 새 전용 링크를 눌러 주세요.'}
     else netMsg=e.code==='locked'?'맞지 않는 링크로 여러 번 열어 잠시 막혔습니다. 한 시간 뒤에 다시 열어 주세요.':'서버에 연결하지 못했습니다. 이 기기에 남아 있는 표를 보여 드립니다.';
   }
   ensureMonth(S.cur);render();
+}
+async function enterOldCode(){
+  const v=$('oldCodeIn').value.trim();if(!/^\d{4}$/.test(v)){gateMsg='숫자 4자리를 넣어 주세요.';return render()}
+  code=v;gate=false;gateMsg='';return boot();
+}
+async function shareLink(){
+  const url=location.origin+location.pathname+'#k='+packKey();
+  try{if(navigator.share){await navigator.share({title:'휴무계획표',url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);$('shareMsg').textContent='링크를 복사했습니다. 카카오톡이나 문자에 붙여 넣으세요.'}
+  catch(e){$('shareMsg').textContent='복사하지 못했습니다. 사파리나 크롬으로 열어 다시 눌러 주세요.'}
 }
 async function publish(){
   pubMsg='적용하는 중입니다.';render();
@@ -836,7 +871,7 @@ async function publish(){
       return render();
     }
     overwrite=false;
-    const data=JSON.parse(JSON.stringify(S));delete data.dirty;delete data.mWho;data.savedAt=Date.now();
+    const data=JSON.parse(JSON.stringify(S));delete data.dirty;delete data.mWho;data.savedAt=Date.now();if(data.invite&&data.invite.until<Date.now())delete data.invite;
     await api('/save',{data});
     S.savedAt=data.savedAt;S.dirty=false;save();
     const n=new Date();pubMsg=`적용했습니다. (${n.getHours()}시 ${String(n.getMinutes()).padStart(2,'0')}분)`;
@@ -949,12 +984,11 @@ async function applyIncoming(){
   return API?publish():undefined;
 }
 async function boot(){
-  LS.set('hyumu-admin','');   // 예전에 저장해 둔 관리자 번호 지우기
   S=load();ensureMonth(S.cur);
   if(!API)return render();
-  if(!code){gate=true;return render()}
+  if(!code){gate=true;if(start)gateMsg='이 휴대폰에서 처음 여는 경우입니다. 예전 매장 코드 4자리를 이번 한 번만 넣어 주세요.';return render()}
   const fresh=!LS.get(KEY);
-  LS.set('hyumu-code',code);
+  LS.set('hyumu-code',code);if(admin)LS.set('hyumu-admin',admin);
   tidyUrl();
   if(fresh)netMsg='근무표를 불러오는 중입니다.';
   render();await pull();
@@ -990,9 +1024,11 @@ document.addEventListener('click',e=>{
   const m=mo(),d=t.dataset;
   if(t.id==='installBtn'){if(installEvt){const ev=installEvt;installEvt=null;ev.prompt();if(ev.userChoice)ev.userChoice.then(()=>render(),()=>render())}return render()}
   if(t.id==='installHide'){LS.set('hyumu-noinstall','1');return render()}
+  if(t.id==='oldCodeOk')return enterOldCode();
   if(t.id==='mdayClose'){mDay=null;return render()}
   if(!canEdit()&&!(t.id==='prev'||t.id==='next'||t.id==='saveDoc'||'who' in d||'c' in d||'d' in d))return;
   if(t.id==='publish')return publish();
+  if(t.id==='shareBtn')return shareLink();
   if(t.id==='incomingOk')return applyIncoming();
   if(t.id==='incomingNo'){incoming=null;tidyUrl();return render()}
   if(t.id==='discard'){S.dirty=false;overwrite=false;pubMsg='';save();return pull()}
@@ -1084,7 +1120,7 @@ document.addEventListener('change',e=>{
 boot();
 if(typeof window!=='undefined'){
   window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;render()});
-  window.addEventListener('hashchange',()=>{if(linkKey()&&linkKey()!==code||hashPart('in'))location.reload()});
+  window.addEventListener('hashchange',()=>{const k=linkKey();if(k&&(k[0]!==code||k[1]!==admin)||hashPart('in')||hashPart('start'))location.reload()});
   window.addEventListener('appinstalled',()=>{installEvt=null;render()});
   if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
   window.addEventListener('resize',()=>{if(isMobile()!==lastMobile||gridPer(nDays(S.cur)).per!==lastPer)render()});

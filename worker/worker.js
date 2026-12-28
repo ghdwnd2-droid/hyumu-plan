@@ -1,8 +1,8 @@
 // 휴무계획표 서버 (Cloudflare Workers)
-// 하는 일: 전용 링크 열쇠 확인, 근무표 저장·불러오기
+// 하는 일: 매장 코드·관리자 번호 확인(둘 다 전용 링크에 담겨 옴), 근무표 저장·불러오기
 // 필요한 설정 (Cloudflare 화면에서 넣음):
 //   KV 연결 이름: DB
-//   변수: STORE_CODE(전용 링크의 열쇠, 긴 무작위 글자)
+//   변수: STORE_CODE(매장 코드 4자리), ADMIN_CODE(관리자 번호)
 //   선택: ALLOW_ORIGIN(예: https://ghdwnd2-droid.github.io)
 
 const json = (obj, status, cors) =>
@@ -27,7 +27,7 @@ export default {
     try { b = await req.json(); } catch (e) { return json({ error: 'bad_request' }, 400, cors); }
     if (!b || typeof b !== 'object') return json({ error: 'bad_request' }, 400, cors);
 
-    // 맞지 않는 열쇠로 여러 번 열면 한 시간 동안 막음
+    // 맞지 않는 번호로 여러 번 열면 한 시간 동안 막음
     const ip = req.headers.get('CF-Connecting-IP') || 'unknown';
     const failKey = 'fail:' + ip;
     const fails = Number(await env.DB.get(failKey)) || 0;
@@ -38,6 +38,7 @@ export default {
     };
 
     if (!env.STORE_CODE || String(b.code || '') !== String(env.STORE_CODE)) return fail();
+    const isAdmin = !!env.ADMIN_CODE && String(b.admin || '') === String(env.ADMIN_CODE);
     const path = new URL(req.url).pathname;
 
     if (path === '/load') {
@@ -46,6 +47,7 @@ export default {
     }
 
     if (path === '/save') {
+      if (!isAdmin) return fail();
       const text = JSON.stringify(b.data || null);
       if (!b.data || !b.data.months || !b.data.set || text.length > 400000) return json({ error: 'bad_request' }, 400, cors);
       await env.DB.put('data', text);
